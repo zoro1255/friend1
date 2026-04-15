@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "Tool": {
+      "title": "Tool",
+      "description": "An AI tool listed in the directory",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number", "description": "Unique identifier for the tool" },
+        "name": { "type": "string", "description": "Name of the AI tool" },
+        "desc": { "type": "string", "description": "Short description of the tool" },
+        "icon": { "type": "string", "description": "Emoji icon representing the tool" },
+        "url": { "type": "string", "description": "Website URL of the tool" },
+        "cat": { "type": "string", "description": "Category ID (e.g., video, image, writing)" },
+        "catLabel": { "type": "string", "description": "Display label for the category" },
+        "price": { "type": "string", "description": "Pricing model (e.g., Free, Paid, Freemium)" },
+        "priceClass": { "type": "string", "description": "CSS class for pricing badge" },
+        "rating": { "type": "number", "description": "Average user rating" },
+        "ratingCount": { "type": "number", "description": "Number of ratings" },
+        "stars": { "type": "string", "description": "Star rating display string" },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "Searchable tags" },
+        "badges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string" },
+              "type": { "type": "string", "enum": ["feat", "free", "new", "paid"] }
+            }
+          }
+        },
+        "featured": { "type": "boolean", "description": "Whether the tool is featured on the homepage" },
+        "match": { "type": "string", "description": "Keywords for intent matching" }
+      },
+      "required": ["id", "name", "desc", "url", "cat"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "A user review for an AI tool",
+      "type": "object",
+      "properties": {
+        "toolId": { "type": "number", "description": "ID of the tool being reviewed" },
+        "name": { "type": "string", "description": "Name of the reviewer" },
+        "text": { "type": "string", "description": "Review content" },
+        "rating": { "type": "number", "description": "Rating given (1-5)" },
+        "date": { "type": "string", "format": "date-time", "description": "ISO 8601 date of the review" },
+        "uid": { "type": "string", "description": "User ID of the reviewer" }
+      },
+      "required": ["toolId", "name", "text", "rating", "date"]
+    }
+  },
+  "firestore": {
+    "/tools/{toolId}": {
+      "schema": "Tool",
+      "description": "Collection of AI tools"
+    },
+    "/reviews/{reviewId}": {
+      "schema": "Review",
+      "description": "Collection of user reviews"
+    }
+  }
+}

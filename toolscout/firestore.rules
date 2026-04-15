@@ -1,0 +1,104 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: tools
+    // Document ID: toolId (string)
+    // Fields:
+    //   - id: number (required) - Unique tool ID
+    //   - name: string (required) - Tool name
+    //   - desc: string (required) - Short description
+    //   - icon: string - Emoji icon
+    //   - url: string (required) - Website URL
+    //   - cat: string (required) - Category ID
+    //   - catLabel: string - Category display label
+    //   - price: string - Pricing model
+    //   - priceClass: string - CSS class for pricing
+    //   - rating: number - Average rating
+    //   - ratingCount: number - Number of ratings
+    //   - stars: string - Star rating display
+    //   - tags: list - Searchable tags
+    //   - badges: list - List of badge objects {label, type}
+    //   - featured: bool - Featured status
+    //   - match: string - Keywords for intent matching
+    //
+    // Collection: reviews
+    // Document ID: reviewId (string)
+    // Fields:
+    //   - toolId: number (required) - ID of the tool
+    //   - name: string (required) - Reviewer name
+    //   - text: string (required) - Review content
+    //   - rating: number (required) - Rating (1-5)
+    //   - date: string (required) - ISO 8601 date
+    //   - uid: string - User ID of the reviewer
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "aarsuhshete@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidTool(data) {
+      return data.keys().hasAll(['id', 'name', 'desc', 'url', 'cat']) &&
+             data.id is number &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.desc is string && data.desc.size() > 0 && data.desc.size() < 1000 &&
+             data.url is string && data.url.size() > 0 && data.url.size() < 500 &&
+             data.cat is string;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['toolId', 'name', 'text', 'rating', 'date']) &&
+             data.toolId is number &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.text is string && data.text.size() > 0 && data.text.size() < 2000 &&
+             data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+             data.date is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /tools/{toolId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidTool(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidReview(request.resource.data) && 
+                      (request.resource.data.uid == request.auth.uid || !('uid' in request.resource.data));
+      allow update, delete: if isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) && 
+                             (!('role' in request.resource.data) || request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
